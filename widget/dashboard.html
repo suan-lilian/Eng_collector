@@ -1,0 +1,1121 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>EngPet</title>
+    <style>
+      @import url("https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&family=Noto+Serif:ital@0;1&display=swap");
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+      :root {
+        --bg: #f8f6f0;
+        --card: #fff;
+        --border: rgba(180, 150, 100, 0.2);
+        --accent: #4a7c99;
+        --accent2: #2a9d8f;
+        --text: #2d3436;
+        --text2: #636e72;
+        --hover: rgba(74, 124, 153, 0.08);
+      }
+      body {
+        background: var(--bg);
+        font-family: "Noto Sans KR", sans-serif;
+        color: var(--text);
+        min-height: 100vh;
+      }
+
+      .header {
+        background: var(--card);
+        border-bottom: 1px solid var(--border);
+        padding: 14px 28px;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        position: sticky;
+        top: 0;
+        z-index: 10;
+      }
+      .header canvas {
+        image-rendering: pixelated;
+      }
+      .header h1 {
+        font-size: 17px;
+        font-weight: 700;
+        color: var(--accent);
+      }
+      .header p {
+        font-size: 11px;
+        color: var(--text2);
+      }
+      .header-right {
+        margin-left: auto;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .badge {
+        background: var(--accent);
+        color: white;
+        font-size: 11px;
+        padding: 3px 10px;
+        border-radius: 20px;
+      }
+
+      .container {
+        max-width: 920px;
+        margin: 0 auto;
+        padding: 24px 20px;
+        display: grid;
+        grid-template-columns: 1fr 300px;
+        gap: 20px;
+      }
+      @media (max-width: 680px) {
+        .container {
+          grid-template-columns: 1fr;
+        }
+      }
+
+      .card {
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: 14px;
+        padding: 18px;
+      }
+      .card-title {
+        font-size: 13px;
+        font-weight: 700;
+        color: var(--accent);
+        margin-bottom: 14px;
+      }
+
+      .add-row {
+        display: flex;
+        gap: 8px;
+        margin-bottom: 14px;
+      }
+      input[type="text"] {
+        flex: 1;
+        background: var(--bg);
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        padding: 8px 12px;
+        font-size: 13px;
+        font-family: inherit;
+        color: var(--text);
+        outline: none;
+        transition: border-color 0.2s;
+      }
+      input[type="text"]:focus {
+        border-color: var(--accent);
+      }
+      input[type="text"]::placeholder {
+        color: rgba(100, 80, 60, 0.35);
+      }
+
+      .btn {
+        background: var(--accent);
+        border: none;
+        border-radius: 8px;
+        color: white;
+        font-size: 12px;
+        font-family: inherit;
+        font-weight: 500;
+        padding: 8px 14px;
+        cursor: pointer;
+        transition: background 0.15s;
+        white-space: nowrap;
+      }
+      .btn:hover {
+        background: #3a6a85;
+      }
+      .btn.secondary {
+        background: transparent;
+        border: 1px solid var(--border);
+        color: var(--text2);
+      }
+      .btn.secondary:hover {
+        background: var(--hover);
+        border-color: var(--accent);
+      }
+
+      .search-bar {
+        position: relative;
+        margin-bottom: 10px;
+      }
+      .search-bar input {
+        width: 100%;
+        padding-left: 30px;
+      }
+      .search-icon {
+        position: absolute;
+        left: 10px;
+        top: 50%;
+        transform: translateY(-50%);
+        font-size: 12px;
+        color: var(--text2);
+        pointer-events: none;
+      }
+
+      .list-controls {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 8px;
+        font-size: 11px;
+        color: var(--text2);
+      }
+
+      .word-list {
+        display: flex;
+        flex-direction: column;
+        gap: 3px;
+      }
+
+      .word-item {
+        display: flex;
+        align-items: flex-start;
+        gap: 10px;
+        padding: 10px 12px;
+        border-radius: 8px;
+        border: 1px solid transparent;
+        transition: all 0.15s;
+      }
+      .word-item:hover {
+        background: var(--hover);
+        border-color: var(--border);
+      }
+      .word-item.favorite {
+        background: rgba(255, 215, 0, 0.05);
+        border-color: rgba(255, 215, 0, 0.3);
+      }
+
+      .word-main {
+        flex: 1;
+        min-width: 0;
+      }
+      .word-text {
+        font-size: 14px;
+        font-weight: 700;
+        color: var(--text);
+        font-family: "Noto Serif", serif;
+      }
+      .word-def {
+        font-size: 11px;
+        color: var(--text2);
+        margin-top: 2px;
+        line-height: 1.5;
+        white-space: pre-wrap;
+        word-break: break-word;
+      }
+      .word-def.editing {
+        background: var(--bg);
+        border: 1px solid var(--accent);
+        border-radius: 4px;
+        padding: 4px 6px;
+        outline: none;
+      }
+      .word-meta {
+        font-size: 10px;
+        color: rgba(100, 80, 60, 0.4);
+        margin-top: 2px;
+        display: flex;
+        gap: 6px;
+        align-items: center;
+      }
+      .duplicate-badge {
+        background: rgba(230, 57, 70, 0.1);
+        color: #e63946;
+        font-size: 9px;
+        padding: 1px 6px;
+        border-radius: 10px;
+        font-weight: 500;
+      }
+      .edit-hint {
+        font-size: 9px;
+        color: var(--accent);
+        opacity: 0;
+        transition: opacity 0.2s;
+      }
+      .word-item:hover .edit-hint {
+        opacity: 1;
+      }
+
+      .word-actions {
+        display: flex;
+        gap: 4px;
+        align-items: center;
+        flex-shrink: 0;
+      }
+      .star-btn {
+        background: transparent;
+        border: none;
+        color: rgba(255, 215, 0, 0.3);
+        font-size: 16px;
+        cursor: pointer;
+        padding: 0 2px;
+        transition: all 0.15s;
+      }
+      .star-btn:hover {
+        color: #ffd700;
+        transform: scale(1.2);
+      }
+      .star-btn.active {
+        color: #ffd700;
+      }
+      .del-btn {
+        background: transparent;
+        border: none;
+        color: rgba(160, 100, 60, 0.25);
+        font-size: 16px;
+        cursor: pointer;
+        padding: 0 2px;
+        transition: color 0.15s;
+      }
+      .del-btn:hover {
+        color: #c0392b;
+      }
+
+      .empty {
+        text-align: center;
+        padding: 28px;
+        color: rgba(100, 80, 60, 0.35);
+        font-size: 12px;
+      }
+      .empty span {
+        display: block;
+        font-size: 28px;
+        margin-bottom: 8px;
+      }
+
+      .pagination {
+        display: flex;
+        justify-content: center;
+        gap: 4px;
+        margin-top: 12px;
+      }
+      .page-btn {
+        background: transparent;
+        border: 1px solid var(--border);
+        border-radius: 6px;
+        color: var(--text2);
+        font-size: 11px;
+        padding: 4px 9px;
+        cursor: pointer;
+        transition: all 0.15s;
+      }
+      .page-btn:hover,
+      .page-btn.active {
+        background: var(--accent);
+        color: white;
+        border-color: var(--accent);
+      }
+
+      .sidebar {
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+      }
+
+      .stats-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+      }
+      .stat-item {
+        background: var(--bg);
+        border-radius: 8px;
+        padding: 10px;
+        text-align: center;
+      }
+      .stat-num {
+        font-size: 22px;
+        font-weight: 700;
+        color: var(--accent);
+      }
+      .stat-label {
+        font-size: 10px;
+        color: var(--text2);
+        margin-top: 1px;
+      }
+
+      .skin-grid {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 6px;
+        margin-bottom: 12px;
+      }
+      .skin-btn {
+        aspect-ratio: 1;
+        border: 2px solid transparent;
+        border-radius: 8px;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: var(--bg);
+        transition: all 0.15s;
+        padding: 3px;
+      }
+      .skin-btn:hover {
+        border-color: var(--accent);
+      }
+      .skin-btn.active {
+        border-color: var(--accent);
+        background: var(--hover);
+      }
+      canvas.skin-thumb {
+        image-rendering: pixelated;
+        width: 36px;
+        height: 36px;
+      }
+
+      .color-section {
+        margin-bottom: 12px;
+      }
+      .color-label {
+        font-size: 11px;
+        color: var(--text2);
+        margin-bottom: 5px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
+      .color-row {
+        display: flex;
+        gap: 5px;
+        flex-wrap: wrap;
+      }
+      .color-dot {
+        width: 22px;
+        height: 22px;
+        border-radius: 50%;
+        cursor: pointer;
+        border: 2px solid transparent;
+        transition: all 0.15s;
+      }
+      .color-dot:hover {
+        transform: scale(1.15);
+      }
+      .color-dot.active {
+        border-color: var(--accent);
+      }
+      .color-add {
+        width: 22px;
+        height: 22px;
+        border-radius: 50%;
+        border: 2px dashed var(--border);
+        background: var(--bg);
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 14px;
+        color: var(--text2);
+        transition: all 0.15s;
+      }
+      .color-add:hover {
+        border-color: var(--accent);
+        color: var(--accent);
+        transform: scale(1.15);
+      }
+      .color-input-hidden {
+        position: absolute;
+        opacity: 0;
+        pointer-events: none;
+      }
+
+      .shortcut-box {
+        background: var(--bg);
+        border-radius: 8px;
+        padding: 12px;
+        font-size: 11px;
+        color: var(--text2);
+        line-height: 2.2;
+      }
+      .shortcut-key {
+        display: inline-block;
+        background: white;
+        border: 1px solid var(--border);
+        border-radius: 4px;
+        padding: 1px 6px;
+        font-size: 10px;
+        font-weight: 500;
+        color: var(--accent);
+        margin: 0 2px;
+      }
+
+      #toast {
+        position: fixed;
+        bottom: 18px;
+        left: 50%;
+        transform: translateX(-50%);
+        background: var(--accent);
+        color: white;
+        font-size: 12px;
+        padding: 7px 16px;
+        border-radius: 20px;
+        opacity: 0;
+        transition: opacity 0.3s;
+        pointer-events: none;
+        white-space: nowrap;
+        z-index: 999;
+      }
+      #toast.show {
+        opacity: 1;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="header">
+      <canvas
+        id="header-cat"
+        width="32"
+        height="32"
+        style="width: 32px; height: 32px; image-rendering: pixelated"
+      ></canvas>
+      <div>
+        <h1>단어장</h1>
+        <p>영어 단어 수집 & 관리</p>
+      </div>
+      <div class="header-right">
+        <span class="badge" id="total-badge">0개</span>
+        <button class="btn secondary" onclick="window.location.reload()">
+          새로고침
+        </button>
+      </div>
+    </div>
+
+    <div class="container">
+      <div>
+        <div class="card">
+          <div class="card-title">📖 단어 목록</div>
+          <div class="add-row">
+            <input
+              type="text"
+              id="add-input"
+              placeholder="단어 추가... (뜻 자동 검색)"
+              maxlength="50"
+            />
+            <button class="btn" onclick="addWord()" type="button">
+              + 추가
+            </button>
+          </div>
+          <div class="search-bar">
+            <span class="search-icon">🔍</span>
+            <input
+              type="text"
+              id="search-input"
+              placeholder="검색..."
+              oninput="renderList()"
+            />
+          </div>
+          <div class="list-controls">
+            <span id="list-info">0개</span>
+            <button
+              class="btn secondary"
+              style="font-size: 10px; padding: 3px 8px"
+              onclick="clearAll()"
+            >
+              전체 삭제
+            </button>
+          </div>
+          <div class="word-list" id="word-list"></div>
+          <div class="pagination" id="pagination"></div>
+        </div>
+
+        <div class="card" style="margin-top: 14px">
+          <div class="card-title">📊 통계</div>
+          <div style="text-align: center; padding: 20px 0">
+            <div class="stat-num" id="stat-total" style="font-size: 42px">
+              0
+            </div>
+            <div class="stat-label" style="font-size: 12px; margin-top: 6px">
+              전체 단어
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="sidebar">
+        <div class="card">
+          <div class="card-title">🐱 고양이 커스텀</div>
+          <div
+            style="display: flex; justify-content: center; margin-bottom: 14px"
+          >
+            <canvas
+              id="preview-canvas"
+              width="90"
+              height="90"
+              style="image-rendering: pixelated; width: 90px; height: 90px"
+            ></canvas>
+          </div>
+          <div style="font-size: 11px; color: var(--text2); margin-bottom: 7px">
+            스킨
+          </div>
+          <div class="skin-grid" id="skin-grid"></div>
+          <div class="color-section">
+            <div class="color-label">
+              <span>배경 색</span>
+            </div>
+            <div class="color-row" id="bg-colors"></div>
+          </div>
+          <div class="color-section">
+            <div class="color-label">
+              <span>몸통 색</span>
+            </div>
+            <div class="color-row" id="body-colors"></div>
+          </div>
+          <div class="color-section">
+            <div class="color-label">
+              <span>눈 색</span>
+            </div>
+            <div class="color-row" id="eye-colors"></div>
+          </div>
+          <button
+            class="btn"
+            style="width: 100%; margin-top: 10px"
+            onclick="saveSkin()"
+          >
+            저장하기
+          </button>
+
+          <!-- 숨겨진 color input들 -->
+          <input
+            type="color"
+            id="bg-color-picker"
+            class="color-input-hidden"
+            onchange="addCustomBgColor(this.value)"
+          />
+          <input
+            type="color"
+            id="body-color-picker"
+            class="color-input-hidden"
+            onchange="addCustomBodyColor(this.value)"
+          />
+          <input
+            type="color"
+            id="eye-color-picker"
+            class="color-input-hidden"
+            onchange="addCustomEyeColor(this.value)"
+          />
+        </div>
+
+        <div class="card">
+          <div class="card-title">⌨️ 사용법</div>
+          <div class="shortcut-box">
+            <div><strong>Shift+C 단축키</strong></div>
+            <div
+              style="color: var(--accent); font-weight: 500; margin-top: 2px"
+            >
+              → Cmd+C 복사 후 Shift+C 저장
+            </div>
+            <div style="margin-top: 12px"><strong>위젯 더블클릭</strong></div>
+            <div
+              style="color: var(--accent); font-weight: 500; margin-top: 2px"
+            >
+              → 직접 단어 추가
+            </div>
+            <div style="margin-top: 12px">
+              <strong>대시보드 뜻 클릭</strong>
+            </div>
+            <div
+              style="color: var(--accent); font-weight: 500; margin-top: 2px"
+            >
+              → 뜻 수정 가능
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="toast"></div>
+
+    <script>
+      const API = "http://127.0.0.1:9848";
+      const PER_PAGE = 12;
+      let allList = [],
+        currentPage = 1;
+      let customSkin = {
+        bodyColor: "#a8dadc",
+        eyeColor: "#2d3436",
+        skin: "default",
+        backgroundColor: "#FFFCF2",
+      };
+
+      const SKINS = [
+        { id: "default", label: "기본" },
+        { id: "sleepy", label: "졸린냥" },
+        { id: "cool", label: "쿨냥" },
+        { id: "angel", label: "천사냥" },
+      ];
+
+      // 기본 색상 팔레트
+      let BG_COLORS = [
+        "#FFFCF2",
+        "#f8f6f0",
+        "#ffffff",
+        "#fef9e7",
+        "#f0f8ff",
+        "#fff5f5",
+        "#f0fff0",
+        "#fffacd",
+      ];
+      let BODY_COLORS = [
+        "#a8dadc",
+        "#f4a261",
+        "#e63946",
+        "#457b9d",
+        "#2a9d8f",
+        "#e9c46a",
+        "#b5838d",
+        "#6d6875",
+        "#8ecae6",
+        "#606c38",
+        "#dda15e",
+        "#ffffff",
+      ];
+      let EYE_COLORS = [
+        "#2d3436",
+        "#e94560",
+        "#0984e3",
+        "#00b894",
+        "#fdcb6e",
+        "#6c5ce7",
+        "#fd79a8",
+        "#55efc4",
+      ];
+
+      // 사용자 커스텀 색상
+      let customBgColors = [];
+      let customBodyColors = [];
+      let customEyeColors = [];
+
+      // ── 데이터 ──────────────────────────────────────────
+      async function loadList() {
+        try {
+          const res = await fetch(`${API}/list`);
+          const data = await res.json();
+          allList = data.list || [];
+        } catch {
+          allList = [];
+        }
+        renderList();
+        renderStats();
+      }
+
+      let isAdding = false;
+      async function addWord() {
+        if (isAdding) return;
+        isAdding = true;
+        const input = document.getElementById("add-input");
+        const word = input.value.trim();
+        if (!word) {
+          isAdding = false;
+          return;
+        }
+
+        showToast("뜻 검색 중... 🔍");
+        const res = await fetch(`${API}/add`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ word, source: "manual" }),
+        });
+        const data = await res.json();
+
+        input.value = "";
+        await loadList();
+        if (data.error === "duplicate") showToast(`'${word}' 이미 있어요!`);
+        else showToast(`'${word}' 저장됨! 📖`);
+        isAdding = false;
+      }
+
+      async function deleteWord(idx) {
+        await fetch(`${API}/delete`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ index: idx }),
+        });
+        await loadList();
+      }
+
+      async function updateWord(idx, newDef) {
+        await fetch(`${API}/update`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ index: idx, definition: newDef }),
+        });
+        await loadList();
+        showToast("수정됨! ✏️");
+      }
+
+      async function toggleFavorite(idx) {
+        const res = await fetch(`${API}/favorite`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ index: idx }),
+        });
+        const data = await res.json();
+        await loadList();
+        showToast(data.favorite ? "즐겨찾기 추가! ⭐" : "즐겨찾기 해제");
+      }
+
+      async function clearAll() {
+        if (!confirm("단어를 전부 삭제할까요?")) return;
+        await fetch(`${API}/clear`, { method: "POST" });
+        await loadList();
+        showToast("전체 삭제됨");
+      }
+
+      // ── 렌더 ────────────────────────────────────────────
+      function renderList() {
+        const q = document.getElementById("search-input").value.toLowerCase();
+        const filtered = allList.filter(
+          (a) =>
+            a.word.toLowerCase().includes(q) ||
+            (a.definition || "").toLowerCase().includes(q),
+        );
+        const total = filtered.length;
+        const totalPages = Math.max(1, Math.ceil(total / PER_PAGE));
+        if (currentPage > totalPages) currentPage = 1;
+
+        document.getElementById("list-info").textContent = `${total}개`;
+        document.getElementById("total-badge").textContent =
+          `${allList.length}개`;
+
+        // 즐겨찾기 항목을 먼저 표시
+        const sorted = [...filtered].sort((a, b) => {
+          const aFav = a.favorite || false;
+          const bFav = b.favorite || false;
+          if (aFav && !bFav) return 1; // 최신순이므로 1을 반환해서 뒤로
+          if (!aFav && bFav) return -1;
+          return 0;
+        });
+
+        const start = (currentPage - 1) * PER_PAGE;
+        const page = sorted.reverse().slice(start, start + PER_PAGE);
+
+        const listEl = document.getElementById("word-list");
+        if (page.length === 0) {
+          listEl.innerHTML = `<div class="empty"><span>📖</span>${q ? "검색 결과 없음" : "단어를 수집해보세요!"}</div>`;
+        } else {
+          listEl.innerHTML = page
+            .map((a, i) => {
+              const realIdx = allList.length - 1 - (start + i);
+              const dupCount = a.duplicateAttempts || 0;
+              const dupBadge =
+                dupCount > 0
+                  ? `<span class="duplicate-badge">중복 ${dupCount}회</span>`
+                  : "";
+              const isFavorite = a.favorite || false;
+              const starIcon = isFavorite ? "★" : "☆";
+              return `<div class="word-item ${isFavorite ? "favorite" : ""}">
+        <div class="word-main">
+          <div class="word-text">${a.word}</div>
+          ${a.definition ? `<div class="word-def" contenteditable="true" data-idx="${realIdx}" onblur="saveDefEdit(this)" onkeydown="handleDefKeydown(event,this)">${a.definition}</div><div class="edit-hint">클릭해서 수정</div>` : ""}
+          <div class="word-meta">
+            <span>${a.added || ""}</span>
+            ${dupBadge}
+          </div>
+        </div>
+        <div class="word-actions">
+          <button class="star-btn ${isFavorite ? "active" : ""}" onclick="toggleFavorite(${realIdx})" title="${isFavorite ? "즐겨찾기 해제" : "즐겨찾기 추가"}">${starIcon}</button>
+          <button class="del-btn" onclick="deleteWord(${realIdx})">×</button>
+        </div>
+      </div>`;
+            })
+            .join("");
+        }
+
+        const pgEl = document.getElementById("pagination");
+        if (totalPages <= 1) {
+          pgEl.innerHTML = "";
+          return;
+        }
+        pgEl.innerHTML = Array.from(
+          { length: totalPages },
+          (_, i) =>
+            `<button class="page-btn ${i + 1 === currentPage ? "active" : ""}" onclick="goPage(${i + 1})">${i + 1}</button>`,
+        ).join("");
+      }
+
+      function goPage(p) {
+        currentPage = p;
+        renderList();
+      }
+
+      function renderStats() {
+        document.getElementById("stat-total").textContent = allList.length;
+      }
+
+      function saveDefEdit(el) {
+        const idx = parseInt(el.dataset.idx);
+        const newDef = el.textContent.trim();
+        const oldDef = allList[idx].definition;
+        if (newDef !== oldDef && newDef) {
+          updateWord(idx, newDef);
+        } else if (!newDef) {
+          el.textContent = oldDef;
+        }
+      }
+
+      function handleDefKeydown(e, el) {
+        if (e.key === "Enter" && !e.shiftKey) {
+          e.preventDefault();
+          el.blur();
+        }
+        if (e.key === "Escape") {
+          e.preventDefault();
+          el.textContent = allList[parseInt(el.dataset.idx)].definition;
+          el.blur();
+        }
+      }
+
+      // ── 고양이 그리기 ────────────────────────────────────
+      const S = 5,
+        offsetX = 3;
+      function shadeColor(hex, pct) {
+        const n = parseInt(hex.slice(1), 16);
+        const r = Math.max(0, Math.min(255, (n >> 16) + pct));
+        const g = Math.max(0, Math.min(255, ((n >> 8) & 0xff) + pct));
+        const b = Math.max(0, Math.min(255, (n & 0xff) + pct));
+        return `#${((r << 16) | (g << 8) | b).toString(16).padStart(6, "0")}`;
+      }
+
+      function drawCatOn(canvas, bodyColor, eyeColor, skinId) {
+        const ctx = canvas.getContext("2d");
+        canvas.width = 90;
+        canvas.height = 90;
+        ctx.clearRect(0, 0, 90, 90);
+        const O = bodyColor,
+          D = shadeColor(bodyColor, -20),
+          K = eyeColor,
+          W = "#ffffff",
+          Y = "#ffeaa7",
+          G = "#b2bec3";
+        function r(x, y, w, h, c) {
+          ctx.fillStyle = c;
+          ctx.fillRect((x + offsetX) * S, y * S, w * S, h * S);
+        }
+        r(1, 0, 2, 2, O);
+        r(5, 0, 2, 2, O);
+        r(1, 0, 1, 1, D);
+        r(6, 0, 1, 1, D);
+        r(1, 2, 6, 5, O);
+        r(0, 3, 1, 3, O);
+        r(7, 3, 1, 3, O);
+        r(0, 5, 2, 0.3, G);
+        r(6, 5, 2, 0.3, G);
+        if (skinId === "cool") {
+          r(1, 3, 3, 1, "#2d3436");
+          r(4, 3, 3, 1, "#2d3436");
+          r(1, 3, 0.5, 0.5, W);
+          r(4, 3, 0.5, 0.5, W);
+        } else if (skinId === "angel") {
+          r(2, 3, 1, 1, K);
+          r(5, 3, 1, 1, K);
+          r(2, 3, 0.4, 0.4, W);
+          r(5, 3, 0.4, 0.4, W);
+          r(2, -0.5, 4, 0.5, "#ffd700");
+        } else if (skinId === "sleepy") {
+          r(2, 3.8, 1, 0.5, K);
+          r(5, 3.8, 1, 0.5, K);
+        } else {
+          r(2, 3, 1, 1, K);
+          r(5, 3, 1, 1, K);
+          r(2, 3, 0.4, 0.4, W);
+          r(5, 3, 0.4, 0.4, W);
+        }
+        r(3, 5, 2, 1, D);
+        r(3, 6, 1, 1, D);
+        r(4, 6, 1, 1, D);
+        r(2, 7, 4, 4, O);
+        r(3, 8, 2, 2, Y);
+        r(6, 9, 1, 3, O);
+        r(5, 11, 2, 1, O);
+        r(2, 11, 1, 2, O);
+        r(5, 11, 1, 2, O);
+        r(2, 12, 2, 1, D);
+        r(4, 12, 2, 1, D);
+      }
+
+      function renderSkinGrid() {
+        document.getElementById("skin-grid").innerHTML = SKINS.map(
+          (s) =>
+            `<button class="skin-btn ${customSkin.skin === s.id ? "active" : ""}" onclick="selectSkin('${s.id}')" title="${s.label}">
+      <canvas class="skin-thumb" id="thumb-${s.id}" width="90" height="90"></canvas>
+    </button>`,
+        ).join("");
+        SKINS.forEach((s) =>
+          drawCatOn(
+            document.getElementById(`thumb-${s.id}`),
+            customSkin.bodyColor,
+            customSkin.eyeColor,
+            s.id,
+          ),
+        );
+      }
+
+      function renderColorPickers() {
+        // 배경 색
+        const allBgColors = [...BG_COLORS, ...customBgColors];
+        document.getElementById("bg-colors").innerHTML =
+          allBgColors
+            .map(
+              (c) =>
+                `<div class="color-dot ${customSkin.backgroundColor === c ? "active" : ""}" style="background:${c}" onclick="selectBgColor('${c}')"></div>`,
+            )
+            .join("") +
+          `<div class="color-add" onclick="document.getElementById('bg-color-picker').click()" title="색 추가">+</div>`;
+
+        // 몸통 색
+        const allBodyColors = [...BODY_COLORS, ...customBodyColors];
+        document.getElementById("body-colors").innerHTML =
+          allBodyColors
+            .map(
+              (c) =>
+                `<div class="color-dot ${customSkin.bodyColor === c ? "active" : ""}" style="background:${c}" onclick="selectBodyColor('${c}')"></div>`,
+            )
+            .join("") +
+          `<div class="color-add" onclick="document.getElementById('body-color-picker').click()" title="색 추가">+</div>`;
+
+        // 눈 색
+        const allEyeColors = [...EYE_COLORS, ...customEyeColors];
+        document.getElementById("eye-colors").innerHTML =
+          allEyeColors
+            .map(
+              (c) =>
+                `<div class="color-dot ${customSkin.eyeColor === c ? "active" : ""}" style="background:${c}" onclick="selectEyeColor('${c}')"></div>`,
+            )
+            .join("") +
+          `<div class="color-add" onclick="document.getElementById('eye-color-picker').click()" title="색 추가">+</div>`;
+      }
+
+      function selectSkin(id) {
+        customSkin.skin = id;
+        updatePreview();
+        renderSkinGrid();
+      }
+      function selectBgColor(c) {
+        customSkin.backgroundColor = c;
+        updatePreview();
+        renderColorPickers();
+      }
+      function selectBodyColor(c) {
+        customSkin.bodyColor = c;
+        updatePreview();
+        renderColorPickers();
+        renderSkinGrid();
+      }
+      function selectEyeColor(c) {
+        customSkin.eyeColor = c;
+        updatePreview();
+        renderColorPickers();
+      }
+
+      function addCustomBgColor(color) {
+        if (!customBgColors.includes(color)) {
+          customBgColors.push(color);
+          saveCustomColors();
+        }
+        selectBgColor(color);
+      }
+
+      function addCustomBodyColor(color) {
+        if (!customBodyColors.includes(color)) {
+          customBodyColors.push(color);
+          saveCustomColors();
+        }
+        selectBodyColor(color);
+      }
+
+      function addCustomEyeColor(color) {
+        if (!customEyeColors.includes(color)) {
+          customEyeColors.push(color);
+          saveCustomColors();
+        }
+        selectEyeColor(color);
+      }
+
+      function saveCustomColors() {
+        localStorage.setItem(
+          "engpet_custom_colors",
+          JSON.stringify({
+            bg: customBgColors,
+            body: customBodyColors,
+            eye: customEyeColors,
+          }),
+        );
+      }
+
+      function loadCustomColors() {
+        const raw = localStorage.getItem("engpet_custom_colors");
+        if (raw) {
+          const data = JSON.parse(raw);
+          customBgColors = data.bg || [];
+          customBodyColors = data.body || [];
+          customEyeColors = data.eye || [];
+        }
+      }
+
+      function updatePreview() {
+        drawCatOn(
+          document.getElementById("preview-canvas"),
+          customSkin.bodyColor,
+          customSkin.eyeColor,
+          customSkin.skin,
+        );
+        drawCatOn(
+          document.getElementById("header-cat"),
+          customSkin.bodyColor,
+          customSkin.eyeColor,
+          customSkin.skin,
+        );
+
+        // 대시보드 배경색 적용
+        if (customSkin.backgroundColor) {
+          document.body.style.background = customSkin.backgroundColor;
+        }
+      }
+
+      async function saveSkin() {
+        localStorage.setItem("engpet_skin", JSON.stringify(customSkin));
+        await fetch(`${API}/skin`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(customSkin),
+        });
+        showToast("저장됐어요! 🐱");
+      }
+
+      function loadSkin() {
+        const raw = localStorage.getItem("engpet_skin");
+        if (raw) customSkin = { ...customSkin, ...JSON.parse(raw) };
+      }
+
+      function showToast(msg) {
+        const el = document.getElementById("toast");
+        el.textContent = msg;
+        el.classList.add("show");
+        setTimeout(() => el.classList.remove("show"), 2200);
+      }
+
+      document.getElementById("add-input").addEventListener("keydown", (e) => {
+        if (e.key === "Enter") {
+          e.preventDefault();
+          addWord();
+        }
+      });
+
+      loadSkin();
+      loadCustomColors();
+      loadList();
+      renderSkinGrid();
+      renderColorPickers();
+      updatePreview();
+    </script>
+  </body>
+</html>

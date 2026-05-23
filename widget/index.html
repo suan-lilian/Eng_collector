@@ -1,0 +1,433 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>EngPet</title>
+<style>
+@import url("https://fonts.googleapis.com/css2?family=DotGothic16&display=swap");
+* { margin:0; padding:0; box-sizing:border-box; -webkit-user-select:none; user-select:none; }
+html, body { width:160px; background:transparent; font-family:"DotGothic16",monospace; overflow:hidden; }
+#app { width:160px; display:flex; flex-direction:column; align-items:center; padding-bottom:8px; }
+#card { width:148px; background:rgba(255,252,242,0.97); border:none; border-radius:12px; padding:8px 8px 10px; display:flex; flex-direction:column; align-items:center; position:relative; box-shadow:none; cursor:move; }
+#drag-bar { width:32px; height:3px; background:rgba(180,160,130,0.3); border-radius:2px; margin-bottom:6px; cursor:move; }
+#cat-canvas { image-rendering:pixelated; image-rendering:crisp-edges; width:90px; height:90px; display:block; margin:12px auto 4px; }
+#status { font-size:9px; color:#7a5c2e; text-align:center; letter-spacing:0.5px; min-height:14px; margin-bottom:4px; }
+#bubble { display:none; width:100%; background:rgba(240,232,210,0.95); border:1px solid rgba(180,150,100,0.35); border-radius:8px; padding:7px 8px; font-size:9px; color:#3d2b1f; text-align:left; line-height:1.8; margin-bottom:4px; animation:popIn 0.2s cubic-bezier(0.175,0.885,0.32,1.275); }
+@keyframes popIn { from{transform:scale(0.92);opacity:0} to{transform:scale(1);opacity:1} }
+.bubble-title { font-size:9px; color:#7a5c2e; margin-bottom:4px; text-align:center; }
+.bubble-word { font-size:11px; font-weight:bold; color:#3d2b1f; }
+.bubble-def { font-size:8px; color:#7a5c2e; line-height:1.5; margin-top:2px; }
+.bubble-item { padding:1px 0; color:#3d2b1f; }
+#input-area { display:none; width:100%; flex-direction:column; gap:4px; margin-top:2px; }
+#input-area.visible { display:flex; }
+#word-input { width:100%; background:rgba(240,235,220,0.8); border:1px solid rgba(180,150,100,0.5); border-radius:6px; padding:5px 8px; color:#3d2b1f; font-size:10px; font-family:inherit; outline:none; text-align:center; caret-color:#b8860b; -webkit-user-select:text; user-select:text; }
+#word-input:focus { border-color:rgba(180,140,80,0.8); }
+#word-input::placeholder { color:rgba(150,120,80,0.4); }
+#btn-row { display:flex; gap:4px; width:100%; }
+.btn { background:rgba(210,190,160,0.3); border:1px solid rgba(180,150,100,0.5); border-radius:5px; color:#5c3d2e; font-size:9px; font-family:inherit; padding:3px 6px; cursor:pointer; transition:all 0.15s; flex:1; }
+.btn:hover { background:rgba(180,150,100,0.5); border-color:rgba(140,110,70,0.8); }
+.btn.primary { background:rgba(180,150,100,0.35); border-color:rgba(140,110,70,0.8); color:#7a5c2e; }
+#close-btn { position:absolute; top:4px; right:6px; color:rgba(150,130,100,0.4); font-size:11px; cursor:pointer; line-height:1; transition:color 0.15s; }
+#close-btn:hover { color:#7a5c2e; }
+@keyframes gentleFloat { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-3px)} }
+@keyframes megaBounce { 0%{transform:translateY(0) scale(1)} 15%{transform:translateY(-22px) scale(1.04,0.97)} 30%{transform:translateY(0) scale(0.97,1.03)} 45%{transform:translateY(-10px) scale(1.02,0.98)} 60%{transform:translateY(0) scale(1)} 80%{transform:translateY(-4px)} 100%{transform:translateY(0)} }
+#card.floating { animation:gentleFloat 3s ease-in-out infinite; }
+#card.bouncing { animation:megaBounce 0.9s cubic-bezier(0.215,0.61,0.355,1) 3; }
+.particle { position:fixed; pointer-events:none; font-size:14px; animation:floatUp 1s ease-out forwards; z-index:9999; }
+@keyframes floatUp { 0%{opacity:1;transform:translateY(0) scale(1)} 100%{opacity:0;transform:translateY(-60px) scale(0.5)} }
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="card" class="floating">
+    <span id="close-btn" onclick="quitApp()">✕</span>
+    <div id="drag-bar"></div>
+    <canvas id="cat-canvas" width="90" height="90"></canvas>
+    <div id="status">단어를 먹여줘요~</div>
+    <div id="bubble"></div>
+    <div id="input-area">
+      <input id="word-input" type="text" placeholder="단어 입력..." maxlength="40" autocomplete="off"/>
+      <div id="btn-row">
+        <button class="btn primary" onclick="feedWord()">📖 먹이기</button>
+        <button class="btn" onclick="showList()">📋</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ── 스킨 ──────────────────────────────────────────────
+let customSkin = { bodyColor:"#a8dadc", eyeColor:"#2d3436", skin:"default", image:null, backgroundColor:"#FFFCF2" };
+
+function shadeColor(hex, pct) {
+  const n = parseInt(hex.slice(1), 16);
+  const r = Math.max(0, Math.min(255, (n>>16)+pct));
+  const g = Math.max(0, Math.min(255, ((n>>8)&0xff)+pct));
+  const b = Math.max(0, Math.min(255, (n&0xff)+pct));
+  return "#"+((r<<16)|(g<<8)|b).toString(16).padStart(6,"0");
+}
+
+// ── 캔버스 ────────────────────────────────────────────
+const canvas = document.getElementById("cat-canvas");
+const ctx = canvas.getContext("2d");
+const S=5, offsetX=4;
+
+function r(x,y,w,h,color){ ctx.fillStyle=color; ctx.fillRect((x+offsetX)*S,y*S,w*S,h*S); }
+
+function drawCat(f) {
+  canvas.width=90; canvas.height=90;
+  ctx.clearRect(0,0,90,90);
+  if(customSkin.image){ const img=new Image(); img.onload=()=>ctx.drawImage(img,0,0,90,90); img.src=customSkin.image; return; }
+
+  const O=customSkin.bodyColor, D=shadeColor(customSkin.bodyColor,-25);
+  const K=customSkin.eyeColor, W="#ffffff";
+  const Y="#ffeaa7", G="#b2bec3", P="#e84393";
+  const Z="#74b9ff", F="#dfe6e9", T="#c0392b";
+
+  // 귀+머리 공통
+  r(1,0,2,2,O); r(5,0,2,2,O); r(1,0,1,1,D); r(6,0,1,1,D);
+  r(1,2,6,5,O); r(0,3,1,3,O); r(7,3,1,3,O);
+  r(0,5,2,0.3,G); r(6,5,2,0.3,G);
+
+  if(f==="idle"||f==="blink"){
+    r(2,3,1,1,K); r(5,3,1,1,K);
+    r(2,3,0.4,0.4,W); r(5,3,0.4,0.4,W);
+    r(3,5,2,1,D); r(3,6,1,1,D); r(4,6,1,1,D);
+    r(2,7,4,4,O); r(3,8,2,2,Y);
+    r(6,9,1,3,O); r(5,11,2,1,O); r(2,11,1,2,O); r(5,11,1,2,O);
+    r(2,12,2,1,D); r(4,12,2,1,D);
+    if(f==="blink"){ r(2,3,1,1,O); r(5,3,1,1,O); r(2,3.6,1,0.4,K); r(5,3.6,1,0.4,K); }
+  } else if(f==="eat"){
+    r(2,3,1,1,O); r(5,3,1,1,O); r(3,3,2,1.5,O);
+    r(2,3.6,1,0.5,K); r(5,3.6,1,0.5,K);
+    r(3,5,2,2,D); r(3,6,2,1,T); r(3,6,1,1,P);
+    r(0,5,2,0.3,G); r(6,5,2,0.3,G);
+    r(2,7,4,4,O); r(3,8,2,2,Y);
+    r(6,7,2,1,F); r(7,6,1,3,F);
+    r(6,9,1,3,O); r(5,11,2,1,O); r(2,11,1,2,O); r(5,11,1,2,O);
+    r(2,12,2,1,D); r(4,12,2,1,D);
+  } else if(f==="alert"){
+    r(1,3,2,2,K); r(5,3,2,2,K); r(3,3,2,2,O);
+    r(1,3,0.7,0.7,W); r(5,3,0.7,0.7,W);
+    r(3,5,2,1,D);
+    r(2,7,4,4,O); r(3,8,2,2,Y);
+    r(6,9,1,3,O); r(5,11,2,1,O); r(2,11,1,2,O); r(5,11,1,2,O);
+    r(2,12,2,1,D); r(4,12,2,1,D);
+  } else if(f==="sleep"||f==="sleep_nod"){
+    const nod = f==="sleep_nod";
+    const hy = nod ? 1 : 0;
+    // 엎드린 자세
+    r(1,hy,2,2,O); r(5,hy,2,2,O); r(1,hy,1,1,D); r(6,hy,1,1,D);
+    r(1,hy+2,6,3,O); r(0,hy+2,1,2,O); r(7,hy+2,1,2,O);
+    r(2,hy+2.5,1,0.4,K); r(5,hy+2.5,1,0.4,K);
+    r(3,hy+3.5,2,0.5,D);
+    if(!nod){ r(8,0,2,0.5,Z); r(9,0.5,1,0.5,Z); r(8,1,2,0.5,Z); }
+    // 바닥 고정 몸통
+    r(1,7,6,2,O); r(2,8,4,1,Y);
+    r(0,8,2,1,O); r(6,8,2,1,O);
+    r(0,9,2,1,D); r(6,9,2,1,D);
+  }
+}
+
+// ── 상태 머신 ─────────────────────────────────────────
+let state="idle", seqIdx=0, seqTimer=null;
+let lastInteraction=Date.now(), wordList=[], inputVisible=false;
+
+const frameSeq = {
+  idle:  ["idle","idle","idle","idle","idle","idle","blink"],
+  eat:   ["eat","eat","eat","idle"],
+  alert: ["alert","alert","alert","alert","alert","idle"],
+  sleep: ["sleep","sleep","sleep","sleep_nod","sleep","sleep","sleep_nod"],
+};
+
+function startAnim(){
+  if(seqTimer) clearInterval(seqTimer);
+  seqIdx=0;
+  seqTimer=setInterval(()=>{
+    const seq=frameSeq[state]||frameSeq.idle;
+    drawCat(seq[seqIdx%seq.length]);
+    seqIdx++;
+  },350);
+}
+
+function setState(s){ state=s; startAnim(); updateStatus(); }
+
+function checkIdle(){
+  if(Date.now()-lastInteraction>120_000 && state==="idle") setState("sleep");
+}
+setInterval(checkIdle,10_000);
+
+async function refreshList(){
+  try{
+    wordList=await window.pywebview.api.get_list();
+  }
+  catch(e){
+    console.error("refreshList error:",e);
+    wordList=[];
+  }
+  updateStatus();
+}
+
+function updateStatus(){
+  const el=document.getElementById("status");
+  if(state==="sleep"){ el.textContent="💤 냥냥이 졸려..."; return; }
+  const n=wordList.length;
+  el.textContent = n===0 ? "단어를 먹여줘요~" : `📖 ${n}개 기억 중`;
+}
+
+// ── 말풍선 ────────────────────────────────────────────
+let bubbleTimeout=null;
+function showBubble(html, duration=3000){
+  const el=document.getElementById("bubble");
+  el.innerHTML=html; el.style.display="block";
+  clearTimeout(bubbleTimeout);
+  if(duration>0) bubbleTimeout=setTimeout(hideBubble, duration);
+}
+function hideBubble(){ document.getElementById("bubble").style.display="none"; }
+
+// ── 드래그 ────────────────────────────────────────────
+let dragStart=null;
+let lastDragTime=0;
+document.getElementById("card").addEventListener("mousedown",e=>{
+  // 버튼이나 입력창 클릭 시 드래그 방지
+  if(e.target.tagName==="BUTTON"||e.target.tagName==="INPUT"||e.target.id==="close-btn") return;
+  dragStart={x:e.screenX,y:e.screenY};
+  document.addEventListener("mousemove",onDrag);
+  document.addEventListener("mouseup",()=>{ dragStart=null; document.removeEventListener("mousemove",onDrag); },{once:true});
+});
+function onDrag(e){
+  if(!dragStart) return;
+
+  // Throttling: 16ms마다만 업데이트 (60fps)
+  const now=Date.now();
+  if(now-lastDragTime<16) return;
+  lastDragTime=now;
+
+  try{
+    if(window.pywebview?.api?.move_window){
+      // 델타 계산
+      const dx = e.screenX - dragStart.x;
+      const dy = e.screenY - dragStart.y;
+      // 델타를 전달 (API는 현재 위치 + 델타를 계산함)
+      window.pywebview.api.move_window(dx, dy);
+      // 다음 이동을 위해 시작점 업데이트
+      dragStart.x = e.screenX;
+      dragStart.y = e.screenY;
+    }
+  }catch(err){
+    console.error("onDrag error:",err);
+  }
+}
+
+// ── 더블클릭 → 단어 입력 토글 ────────────────────────
+document.getElementById("card").addEventListener("dblclick",e=>{
+  // 버튼이나 입력창 더블클릭 시 토글 방지
+  if(e.target.tagName==="BUTTON"||e.target.tagName==="INPUT"||e.target.id==="close-btn") return;
+  toggleInput(e);
+});
+
+function toggleInput(e){
+  if(e) e.stopPropagation();
+  lastInteraction=Date.now();
+  if(state==="sleep") setState("idle");
+  inputVisible=!inputVisible;
+  const area=document.getElementById("input-area");
+  if(inputVisible){
+    area.classList.add("visible");
+    document.getElementById("word-input").focus();
+  }
+  else {
+    area.classList.remove("visible");
+    // input 닫을 때 단축키 리스너 재개
+    try{
+      if(window.pywebview?.api?.resume_hotkey){
+        window.pywebview.api.resume_hotkey();
+      }
+    }catch(e){
+      console.error("resume_hotkey error:",e);
+    }
+  }
+}
+
+let isComposing = false;
+const wordInput = document.getElementById("word-input");
+
+wordInput.addEventListener("compositionstart",()=>{ isComposing=true; });
+wordInput.addEventListener("compositionend",()=>{ isComposing=false; });
+
+// input 포커스 시 단축키 리스너 일시 정지
+wordInput.addEventListener("focus",()=>{
+  try{
+    if(window.pywebview?.api?.pause_hotkey){
+      window.pywebview.api.pause_hotkey();
+    }
+  }catch(e){
+    console.error("pause_hotkey error:",e);
+  }
+});
+
+// input blur 시 단축키 리스너 재개
+wordInput.addEventListener("blur",()=>{
+  try{
+    if(window.pywebview?.api?.resume_hotkey){
+      window.pywebview.api.resume_hotkey();
+    }
+  }catch(e){
+    console.error("resume_hotkey error:",e);
+  }
+});
+
+wordInput.addEventListener("keydown",e=>{
+  if(e.key==="Enter" && !isComposing) feedWord();
+  if(e.key==="Escape") toggleInput();
+});
+
+async function feedWord(){
+  try{
+    const input=document.getElementById("word-input");
+    const word=input.value.trim();
+    if(!word) return;
+    lastInteraction=Date.now();
+    input.value="";
+    toggleInput();  // 입력창 닫기
+    const result=await window.pywebview.api.add_word(word,"","manual");
+    if(!result.ok){
+      if(result.error==="duplicate") showBubble(`"${word}"<br>이미 있어요! 😺`,2000);
+      return;
+    }
+    await refreshList();
+    setState("eat");
+    spawnParticles();
+
+    // definition이 있으면 표시
+    const definition = result.definition || "";
+    const defShort = definition ? definition.slice(0,40)+(definition.length>40?"…":"") : "";
+    showBubble(
+      `<div class="bubble-word">"${word}"</div>` +
+      `<div style="font-size:9px;color:#5c3d2e">냠냠! 📖🐾</div>` +
+      (defShort ? `<div class="bubble-def">${defShort}</div>` : ""),
+      4000
+    );
+    setTimeout(()=>setState("idle"),2500);
+  }catch(e){
+    console.error("feedWord error:",e);
+    showBubble("오류가 발생했어요 😿",2000);
+  }
+}
+
+function spawnParticles(){
+  const emojis=["📖","⭐","✨","🔤","📝"];
+  for(let i=0;i<5;i++){
+    setTimeout(()=>{
+      const el=document.createElement("div");
+      el.className="particle"; el.textContent=emojis[i%emojis.length];
+      el.style.left=40+Math.random()*80+"px"; el.style.top=60+Math.random()*20+"px";
+      document.body.appendChild(el); setTimeout(()=>el.remove(),1000);
+    },i*100);
+  }
+}
+
+// ── 목록 보기 ─────────────────────────────────────────
+async function showList(){
+  try{
+    const bubble=document.getElementById("bubble");
+    if(bubble.style.display==="block"){ hideBubble(); return; }
+    await refreshList();
+    if(wordList.length===0){ showBubble("아직 아무것도<br>안 먹었어요 😿",2500); return; }
+    renderListBubble();
+  }catch(e){
+    console.error("showList error:",e);
+  }
+}
+
+function renderListBubble(){
+  const items=[...wordList].reverse().slice(0,4).map((a,i)=>{
+    const ri=wordList.length-1-i;
+    const short=a.word.length>12?a.word.slice(0,11)+"…":a.word;
+    return `<div class="bubble-item" style="display:flex;justify-content:space-between;align-items:center;gap:4px">
+      <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1">📖 ${short}</span>
+      <span onclick="deleteItem(${ri})" style="color:rgba(160,100,60,0.5);cursor:pointer;flex-shrink:0">×</span>
+    </div>`;
+  }).join("");
+  showBubble(`<div class="bubble-title">📖 단어 목록</div>${items}`,0);
+}
+
+async function deleteItem(idx){
+  try{
+    await window.pywebview.api.delete_word(idx);
+    await refreshList();
+    if(wordList.length===0){ hideBubble(); return; }
+    renderListBubble();
+  }catch(e){
+    console.error("deleteItem error:",e);
+  }
+}
+
+// ── 단축키로 단어 저장 시 콜백 ───────────────────────
+window.triggerFeed = function(word, definition){
+  refreshList();
+  setState("eat");
+  spawnParticles();
+  const defShort = definition ? definition.slice(0,40)+(definition.length>40?"…":"") : "";
+  showBubble(
+    `<div class="bubble-word">"${word}"</div>` +
+    `<div style="font-size:9px;color:#5c3d2e">냠냠! 📖🐾</div>` +
+    (defShort ? `<div class="bubble-def">${defShort}</div>` : ""),
+    4000
+  );
+  setTimeout(()=>setState("idle"),3000);
+};
+
+window.triggerDuplicate = function(word){
+  showBubble(`"${word}"<br>이미 알고 있어요! 😺`,2000);
+};
+
+window.applySkin = function(skin){
+  if(skin.bodyColor) customSkin.bodyColor=skin.bodyColor;
+  if(skin.eyeColor)  customSkin.eyeColor=skin.eyeColor;
+  if(skin.skin)      customSkin.skin=skin.skin;
+  if(skin.image!==undefined) customSkin.image=skin.image;
+  if(skin.backgroundColor){
+    customSkin.backgroundColor=skin.backgroundColor;
+    document.getElementById("card").style.background=`rgba(${parseInt(skin.backgroundColor.slice(1,3),16)},${parseInt(skin.backgroundColor.slice(3,5),16)},${parseInt(skin.backgroundColor.slice(5,7),16)},0.97)`;
+  }
+  startAnim();
+};
+
+function quitApp(){
+  try{
+    window.pywebview.api.quit_app();
+  }catch(e){
+    console.error("quitApp error:",e);
+  }
+}
+
+// ── 초기화 ────────────────────────────────────────────
+window.addEventListener("pywebviewready", async()=>{
+  try{
+    await refreshList();
+    try{
+      const skin=await window.pywebview.api.get_skin();
+      if(skin&&skin.bodyColor) customSkin.bodyColor=skin.bodyColor;
+      if(skin&&skin.eyeColor)  customSkin.eyeColor=skin.eyeColor;
+      if(skin&&skin.skin)      customSkin.skin=skin.skin;
+      if(skin&&skin.image)     customSkin.image=skin.image;
+      if(skin&&skin.backgroundColor){
+        customSkin.backgroundColor=skin.backgroundColor;
+        document.getElementById("card").style.background=`rgba(${parseInt(skin.backgroundColor.slice(1,3),16)},${parseInt(skin.backgroundColor.slice(3,5),16)},${parseInt(skin.backgroundColor.slice(5,7),16)},0.97)`;
+      }
+    }catch(e){
+      console.error("get_skin error:",e);
+    }
+    startAnim();
+  }catch(e){
+    console.error("pywebviewready error:",e);
+    startAnim();
+  }
+});
+
+if(!window.pywebview){ startAnim(); }
+</script>
+</body>
+</html>

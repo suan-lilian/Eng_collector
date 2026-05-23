@@ -1,0 +1,7 @@
+.DS_Store
+Icon
+.bkit/
+__pycache__/
+*.pyc
+*.pyo
+.env
